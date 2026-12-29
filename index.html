@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14213d"><title>Website Install Guide</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<style>
+*{box-sizing:border-box}body{margin:0;padding:22px;min-height:100vh;display:grid;place-items:center;background:#f2f5fa;color:#172033;font-family:system-ui,sans-serif}
+main{width:min(100%,580px);background:white;padding:28px;border:1px solid #e1e7f0;border-radius:22px;box-shadow:0 16px 45px #14213d12}
+h1{font-size:1.8rem;margin:8px 0}p{line-height:1.55;color:#5b6678}label{display:block;font-weight:650;margin:16px 0 7px}
+input{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:11px;font:inherit}
+button,a{display:block;width:100%;padding:14px;margin-top:12px;border:0;border-radius:11px;background:#14213d;color:white;text-align:center;text-decoration:none;font:inherit;font-weight:700;cursor:pointer}
+.secondary{background:#edf2f8;color:#172033}.hidden{display:none}.note{padding:14px;background:#f1f5f9;border-radius:12px;line-height:1.6;margin-top:16px}
+.small{font-size:.82rem;color:#64748b}.status{color:#166534;min-height:24px;margin-top:10px}.card{padding:14px;border:1px solid #e1e7f0;border-radius:12px;margin:16px 0;overflow-wrap:anywhere}
+</style></head><body><main>
+<section id="builder">
+<h1>Create your website installation link</h1>
+<p>Enter your website address. The generated link guides people to the real website so they can add that website—not this guide—to their home screen.</p>
+<label for="url">Website URL</label><input id="url" type="url" placeholder="https://example.com">
+<label for="name">Website name</label><input id="name" maxlength="60" placeholder="My Website">
+<button id="create">Create shareable link</button><div id="status" class="status"></div>
+<div id="result" class="hidden"><label for="share">Share this link</label><input id="share" readonly><button id="copy">Copy link</button><a id="preview" class="secondary" target="_blank" rel="noopener">Preview guide</a></div>
+<p class="small">You can host this project using your own hosting account. You do not need access to the destination website's Vercel account.</p>
+</section>
+<section id="guide" class="hidden">
+<h1 id="title">Add website to Home Screen</h1><p id="intro"></p>
+<div class="card"><strong id="siteName"></strong><div id="siteUrl" class="small"></div></div>
+<a id="open">Open the actual website</a>
+<div id="steps" class="note"></div>
+<div class="note"><strong>Important:</strong> Add the shortcut while you are on the actual website. This makes the home-screen icon open that website directly instead of reopening this guide.</div>
+<button id="back" class="secondary">Create another link</button>
+<p class="small">Offline use and full PWA features depend on the destination website itself.</p>
+</section></main>
+<script>
+const $=id=>document.getElementById(id);
+function valid(v){try{let u=new URL(v.trim());return ['https:','http:'].includes(u.protocol)?u.href:null}catch{return null}}
+const q=new URLSearchParams(location.search), shared=q.get('site');
+if(shared){
+ const target=valid(shared);
+ if(!target){$('status').textContent='Invalid website URL in this link.'}
+ else{
+  const name=(q.get('name')||new URL(target).hostname).slice(0,60);
+  $('builder').classList.add('hidden');$('guide').classList.remove('hidden');
+  $('title').textContent='Add '+name+' to your Home Screen';$('intro').textContent='Open the real website first, then follow the instructions for your device.';
+  $('siteName').textContent=name;$('siteUrl').textContent=target;$('open').href=target;
+  const ua=navigator.userAgent,ios=/iphone|ipad|ipod/i.test(ua),android=/android/i.test(ua);
+  if(ios){$('steps').innerHTML='<b>iPhone / iPad:</b><ol><li>Tap Open the actual website.</li><li>For the most reliable result, open it in Safari.</li><li>Tap Share → Add to Home Screen → Add.</li></ol>'}
+  else if(android){$('steps').innerHTML='<b>Android:</b><ol><li>Tap Open the actual website and open it in Chrome.</li><li>Tap ⋮ (three-dot menu).</li><li>Choose Install app if offered, otherwise Add to Home screen.</li><li>Confirm. The icon should open the destination website.</li></ol>'}
+  else{$('steps').textContent='Open the website, then use your browser’s install option or bookmark it.'}
+ }
+}
+$('create').onclick=()=>{
+ const site=valid($('url').value),name=$('name').value.trim()|| (site?new URL(site).hostname:'');
+ if(!site){$('status').textContent='Enter a valid URL beginning with https:// or http://.';return}
+ const link=new URL(location.pathname,location.origin);link.search=new URLSearchParams({site,name});
+ $('share').value=link.href;$('preview').href=link.href;$('result').classList.remove('hidden');$('status').textContent='Your shareable installation guide is ready.'
+};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('share').value);$('status').textContent='Link copied.'}catch{$('share').select();$('status').textContent='Select and copy the link above.'}};
+$('back').onclick=()=>location.href=location.pathname;
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
